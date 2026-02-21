@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SmartBudget Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f7f5;
+  --white: #ffffff;
+  --dark: #0f0f0f;
+  --grey: #888888;
+  --light: #ebebeb;
+  --border: #e8e8e5;
+  --green: #16a34a;
+  --red: #dc2626;
+  --amber: #d97706;
+  --tab-h: 65px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html {
+  height: 100%;
+  height: -webkit-fill-available;
+}
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--dark);
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  position: fixed;
+  width: 100%;
+  top: 0; left: 0;
+}
+.app {
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+
+/* HEADER */
+.header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.header img { width:34px; height:34px; object-fit:contain; }
+.header-text { flex:1; }
+.header-title { font-size:15px; font-weight:800; letter-spacing:-0.3px; }
+.header-sub { font-size:10px; color:var(--grey); text-transform:uppercase; letter-spacing:0.4px; margin-top:2px; }
+.header-badge {
+  background:var(--dark); color:#fff;
+  font-size:11px; font-weight:700;
+  padding:5px 12px; border-radius:20px;
+}
+
+/* SCREENS */
+.screens { flex:1; overflow:hidden; position:relative; min-height:0; }
+.screen {
+  position:absolute; inset:0;
+  overflow-y:auto; overflow-x:hidden;
+  display:none; flex-direction:column;
+  padding-bottom:20px;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.screen.active { display:flex; animation:fadeUp 0.22s ease; }
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* BOTTOM TAB BAR */
+.tab-bar {
+  height: calc(var(--tab-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  z-index: 100;
+  position: relative;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  -webkit-appearance: none;
+  outline: none;
+}
+.tab-item:active { background: var(--bg); }
+.tab-icon { font-size: 22px; line-height: 1; transition: transform 0.15s; }
+.tab-label { font-size: 10px; font-weight: 600; color: var(--grey); text-transform: uppercase; letter-spacing: 0.3px; }
+.tab-item.active .tab-label { color: var(--dark); }
+.tab-item.active .tab-icon { transform: scale(1.12); }
+.tab-dot {
+  position: absolute; top: 6px;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--dark); opacity: 0; transition: opacity 0.2s;
+}
+.tab-item.active .tab-dot { opacity: 1; }
+
+/* FAB - the + center button */
+.tab-item.fab {
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.fab-circle {
+  width: 54px;
+  height: 54px;
+  background: var(--dark);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 300;
+  color: #fff;
+  line-height: 1;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+  transition: transform 0.15s;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+.tab-item.fab .tab-label { color: var(--dark); font-weight: 700; }
+.tab-item.fab:active .fab-circle { transform: scale(0.91); }
+
+/* MODAL */
+.modal-overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.45);
+  z-index:500;
+  display:flex; align-items:flex-end; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.25s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal-sheet {
+  background:var(--white);
+  width:100%; max-width:430px;
+  border-radius:20px 20px 0 0;
+  padding:0 20px 40px;
+  transform:translateY(100%);
+  transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  max-height:92vh; overflow-y:auto;
+}
+.modal-overlay.open .modal-sheet { transform:translateY(0); }
+.modal-handle {
+  width:36px; height:4px; background:var(--light);
+  border-radius:2px; margin:14px auto 20px;
+}
+.modal-title { font-size:20px; font-weight:800; letter-spacing:-0.3px; margin-bottom:4px; }
+.modal-sub { font-size:13px; color:var(--grey); margin-bottom:22px; }
+
+/* FIELDS */
+.field { margin-bottom:16px; }
+.field label {
+  display:block; font-size:11px; font-weight:700;
+  color:var(--grey); text-transform:uppercase;
+  letter-spacing:0.6px; margin-bottom:7px;
+}
+.field input, .field select, .field textarea {
+  width:100%; background:var(--bg);
+  border:1.5px solid var(--border); border-radius:12px;
+  padding:13px 15px; font-size:15px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  color:var(--dark); outline:none;
+  transition:border-color 0.2s;
+  -webkit-appearance:none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color:var(--dark); }
+.field input.err, .field select.err { border-color:var(--red); }
+.field input::placeholder, .field textarea::placeholder { color:#bbb; }
+.field select option { background:#fff; }
+.field textarea { resize:none; }
+.err-msg { font-size:12px; color:var(--red); font-weight:600; margin-top:5px; display:none; }
+.err-msg.show { display:block; }
+
+.btn-main {
+  width:100%; background:var(--dark); color:#fff;
+  border:none; border-radius:14px; padding:16px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px; font-weight:700; cursor:pointer;
+  margin-top:6px; transition:opacity 0.15s;
+}
+.btn-main:active { opacity:0.85; }
+.btn-main:disabled { opacity:0.35; cursor:not-allowed; }
+.btn-outline {
+  width:100%; background:none; color:var(--grey);
+  border:1.5px solid var(--border); border-radius:14px;
+  padding:14px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px; font-weight:600; cursor:pointer;
+  margin-top:10px; transition:background 0.15s;
+}
+.btn-outline:active { background:var(--bg); }
+
+/* LOCK NOTICE */
+.lock-notice {
+  background:#fef9ee; border:1px solid #fde68a;
+  border-radius:12px; padding:12px 16px;
+  display:flex; gap:10px; align-items:flex-start;
+  margin-bottom:16px;
+}
+.lock-notice-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+.lock-notice-text { font-size:12px; color:#92400e; line-height:1.5; font-weight:500; }
+.lock-notice-text strong { font-weight:700; }
+
+/* SECTION LABEL */
+.sec-label {
+  font-size:11px; font-weight:700; color:var(--grey);
+  text-transform:uppercase; letter-spacing:0.6px;
+  padding:18px 20px 10px;
+}
+
+/* ============ DASHBOARD ============ */
+.dash-hero {
+  background:var(--dark); color:#fff;
+  padding:24px 20px 26px;
+}
+.dash-hero-lbl {
+  font-size:11px; color:rgba(255,255,255,0.45);
+  text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;
+}
+.dash-balance {
+  font-size:44px; font-weight:800;
+  letter-spacing:-2px; line-height:1; margin-bottom:6px;
+}
+.dash-balance.over { color:#f87171; }
+.dash-balance.low  { color:#fbbf24; }
+.dash-balance.good { color:#4ade80; }
+.dash-hero-note { font-size:12px; color:rgba(255,255,255,0.4); margin-bottom:20px; }
+.income-row {
+  background:rgba(255,255,255,0.08);
+  border-radius:10px; padding:12px 14px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.income-row-left {}
+.income-row-lbl { font-size:10px; color:rgba(255,255,255,0.4); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px; }
+.income-row-val { font-size:18px; font-weight:800; letter-spacing:-0.5px; }
+.btn-set-inc {
+  background:#fff; color:var(--dark); border:none;
+  border-radius:8px; padding:8px 14px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px; font-weight:700; cursor:pointer;
+  white-space:nowrap; transition:opacity 0.15s;
+}
+.btn-set-inc:active { opacity:0.8; }
+.locked-badge {
+  background:rgba(74,222,128,0.15);
+  border:1px solid rgba(74,222,128,0.3);
+  color:#4ade80; font-size:10px; font-weight:700;
+  padding:5px 10px; border-radius:20px;
+  text-transform:uppercase; letter-spacing:0.5px;
+}
+
+/* Stats */
+.stats-strip {
+  display:flex; background:var(--white);
+  border-bottom:1px solid var(--border);
+}
+.stat-cell { flex:1; padding:14px 16px; border-right:1px solid var(--border); }
+.stat-cell:last-child { border-right:none; }
+.stat-lbl { font-size:10px; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+.stat-val { font-size:18px; font-weight:800; letter-spacing:-0.5px; }
+.stat-val.g { color:var(--green); }
+.stat-val.r { color:var(--red); }
+
+/* Progress */
+.prog-wrap {
+  padding:14px 20px;
+  background:var(--white); border-bottom:1px solid var(--border);
+}
+.prog-top { display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:8px; }
+.prog-lbl { color:var(--grey); }
+.prog-track { height:6px; background:var(--light); border-radius:3px; overflow:hidden; }
+.prog-fill { height:100%; background:var(--dark); border-radius:3px; transition:width 0.6s cubic-bezier(0.4,0,0.2,1); }
+.prog-fill.warn { background:var(--amber); }
+.prog-fill.danger { background:var(--red); }
+
+/* Chart */
+.chart-card {
+  margin:0 20px;
+  background:var(--white); border-radius:14px;
+  padding:16px 18px; border:1px solid var(--border);
+}
+.chart-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.chart-row:last-child { margin-bottom:0; }
+.chart-cat { width:72px; font-size:12px; color:var(--grey); font-weight:600; flex-shrink:0; }
+.chart-track { flex:1; height:6px; background:var(--light); border-radius:3px; overflow:hidden; }
+.chart-fill { height:100%; background:var(--dark); border-radius:3px; transition:width 0.7s; }
+.chart-num { font-size:12px; font-weight:700; width:52px; text-align:right; flex-shrink:0; }
+
+/* Recent txns */
+.txn-card {
+  margin:0 20px;
+  background:var(--white); border-radius:14px;
+  overflow:hidden; border:1px solid var(--border);
+}
+.txn-row {
+  display:flex; align-items:center; gap:12px;
+  padding:13px 16px; border-bottom:1px solid var(--border);
+}
+.txn-row:last-child { border-bottom:none; }
+.txn-emoji {
+  width:38px; height:38px; border-radius:10px;
+  background:var(--bg); display:flex;
+  align-items:center; justify-content:center;
+  font-size:17px; flex-shrink:0;
+}
+.txn-info { flex:1; min-width:0; }
+.txn-cat { font-size:14px; font-weight:700; }
+.txn-sub { font-size:11px; color:var(--grey); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.txn-amt { font-size:14px; font-weight:800; flex-shrink:0; }
+.txn-amt.exp { color:var(--red); }
+.txn-amt.inc { color:var(--green); }
+
+/* ============ HISTORY ============ */
+.hist-hero {
+  background:var(--white); border-bottom:1px solid var(--border);
+  padding:20px;
+}
+.hist-hero h2 { font-size:22px; font-weight:800; letter-spacing:-0.5px; margin-bottom:14px; }
+.hist-tabs { display:flex; gap:8px; }
+.hist-tab {
+  border:1.5px solid var(--border); border-radius:20px;
+  padding:7px 16px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px; font-weight:600; cursor:pointer;
+  background:none; color:var(--grey); transition:all 0.15s;
+}
+.hist-tab.active { background:var(--dark); border-color:var(--dark); color:#fff; }
+.hist-list { padding:14px 20px 20px; display:flex; flex-direction:column; gap:8px; }
+.hist-item {
+  background:var(--white); border:1px solid var(--border);
+  border-radius:14px; padding:14px 16px;
+  display:flex; align-items:center; gap:12px;
+  transition:all 0.22s;
+}
+.hi-emoji {
+  width:42px; height:42px; border-radius:12px;
+  background:var(--bg); display:flex;
+  align-items:center; justify-content:center;
+  font-size:18px; flex-shrink:0;
+}
+.hi-info { flex:1; min-width:0; }
+.hi-cat { font-size:14px; font-weight:700; margin-bottom:2px; }
+.hi-desc { font-size:12px; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hi-date { font-size:11px; color:#bbb; margin-top:2px; }
+.hi-right { text-align:right; flex-shrink:0; }
+.hi-amt { font-size:15px; font-weight:800; margin-bottom:8px; }
+.hi-amt.exp { color:var(--red); }
+.hi-amt.inc { color:var(--green); }
+.del-btn {
+  background:none; border:1px solid var(--border);
+  color:var(--grey); border-radius:8px;
+  padding:4px 10px; font-size:11px; font-weight:600;
+  cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif;
+  transition:all 0.15s;
+}
+.del-btn:active { background:#fee2e2; border-color:#fca5a5; color:var(--red); }
+.empty-state { text-align:center; padding:50px 20px; color:var(--grey); }
+.empty-state .ei { font-size:36px; margin-bottom:12px; opacity:0.3; }
+.empty-state h3 { font-size:16px; font-weight:700; color:var(--dark); margin-bottom:5px; }
+.empty-state p { font-size:13px; }
+
+/* ============ CONTACT ============ */
+.contact-cards {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px; padding:0 20px;
+}
+.contact-card {
+  background:var(--white); border:1px solid var(--border);
+  border-radius:14px; padding:16px; text-align:center;
+}
+.contact-card .ci { font-size:22px; margin-bottom:8px; }
+.contact-card .cl { font-size:10px; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:5px; }
+.contact-card .cv { font-size:12px; font-weight:700; word-break:break-all; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:calc(var(--tab-h) + var(--safe-bottom) + 14px);
+  left:50%; transform:translateX(-50%) translateY(10px);
+  background:var(--dark); color:#fff;
+  padding:10px 22px; border-radius:50px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:700; font-size:13px;
+  opacity:0; transition:all 0.26s;
+  z-index:9999; white-space:nowrap;
+  pointer-events:none; max-width:90vw; text-align:center;
+}
+.toast.err { background:var(--red); }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <img src="https://i.ibb.co/8gXYDJCY/grok-image-1771497045001-removebg-preview.webp" alt="Logo" onerror="this.style.display='none'">
+    <div class="header-text">
+      <div class="header-title">SmartBudget Pro</div>
+      <div class="header-sub">Student Expense Manager</div>
+    </div>
+    <div class="header-badge" id="hdr-month">Jan 2025</div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screens">
+
+    <!-- DASHBOARD -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="dash-hero">
+        <div class="dash-hero-lbl">Remaining Balance</div>
+        <div class="dash-balance good" id="dash-balance">TZS 0</div>
+        <div class="dash-hero-note" id="dash-note">Set your monthly income to get started</div>
+        <div class="income-row">
+          <div class="income-row-left">
+            <div class="income-row-lbl">Monthly Income</div>
+            <div class="income-row-val" id="dash-inc-val">Not set</div>
+          </div>
+          <div id="inc-btn-wrap">
+            <button class="btn-set-inc" onclick="openIncomeModal()">Set Income</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-cell">
+          <div class="stat-lbl">Income</div>
+          <div class="stat-val g" id="stat-inc">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-lbl">Spent</div>
+          <div class="stat-val r" id="stat-spent">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-lbl">Entries</div>
+          <div class="stat-val" id="stat-count">0</div>
+        </div>
+      </div>
+
+      <div class="prog-wrap">
+        <div class="prog-top">
+          <span class="prog-lbl">Budget Used</span>
+          <span id="prog-pct">0%</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="sec-label">Spending by Category</div>
+      <div class="chart-card" id="chart-area">
+        <div style="font-size:13px;color:#bbb;text-align:center;padding:8px 0">No expenses yet</div>
+      </div>
+
+      <div class="sec-label">Recent Transactions</div>
+      <div class="txn-card" id="recent-txns">
+        <div class="txn-row">
+          <div style="font-size:13px;color:#bbb;padding:4px 0">No transactions yet</div>
+        </div>
+      </div>
+
+      <div style="height:20px"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="screen" id="screen-history">
+      <div class="hist-hero">
+        <h2>Transaction History</h2>
+        <div class="hist-tabs">
+          <button class="hist-tab active" onclick="setHistTab('expenses',this)">Expenses</button>
+          <button class="hist-tab" onclick="setHistTab('income',this)">Income Received</button>
+        </div>
+      </div>
+      <div class="hist-list" id="hist-list"></div>
+    </div>
+
+    <!-- CONTACT -->
+    <div class="screen" id="screen-contact">
+      <div style="padding:20px 20px 0">
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px">Contact Us</div>
+        <div style="font-size:13px;color:var(--grey);margin-bottom:20px">We're here to help you</div>
+      </div>
+      <div class="contact-cards">
+        <div class="contact-card">
+          <div class="ci">📞</div>
+          <div class="cl">Phone</div>
+          <div class="cv">0618240534</div>
+        </div>
+        <div class="contact-card">
+          <div class="ci">📧</div>
+          <div class="cl">Email</div>
+          <div class="cv">support@smartbudgetpro.app</div>
+        </div>
+      </div>
+      <div class="sec-label" style="margin-top:6px">Send a Message</div>
+      <div style="padding:0 20px">
+        <div class="field">
+          <label>Your Name *</label>
+          <input type="text" id="c-name" placeholder="Full name">
+          <div class="err-msg" id="err-cname">Please enter your name</div>
+        </div>
+        <div class="field">
+          <label>Email Address *</label>
+          <input type="email" id="c-email" placeholder="your@email.com">
+          <div class="err-msg" id="err-cemail">Enter a valid email address</div>
+        </div>
+        <div class="field">
+          <label>Message *</label>
+          <textarea id="c-msg" rows="4" placeholder="Type your message here..."></textarea>
+          <div class="err-msg" id="err-cmsg">Please write a message</div>
+        </div>
+        <button class="btn-main" onclick="sendMessage()">Send Message</button>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- BOTTOM TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-item active" id="tab-dashboard" onclick="goTab('dashboard')">
+      <div class="tab-dot"></div>
+      <div class="tab-icon">🏠</div>
+      <div class="tab-label">Home</div>
+    </button>
+    <button class="tab-item" id="tab-history" onclick="goTab('history')">
+      <div class="tab-dot"></div>
+      <div class="tab-icon">📋</div>
+      <div class="tab-label">History</div>
+    </button>
+    <button class="tab-item fab" onclick="openExpenseModal()">
+      <div class="fab-circle">
+        <span style="display:block;margin-top:-2px;font-size:32px;font-weight:300;line-height:1;color:#fff">+</span>
+      </div>
+      <div class="tab-label" style="color:var(--dark);font-weight:700">Add</div>
+    </button>
+    <button class="tab-item" id="tab-contact" onclick="goTab('contact')">
+      <div class="tab-dot"></div>
+      <div class="tab-icon">📞</div>
+      <div class="tab-label">Contact</div>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL: SET INCOME -->
+<div class="modal-overlay" id="modal-income" onclick="overlayClose(event,'modal-income')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Set Monthly Income</div>
+    <div class="modal-sub" id="inc-modal-sub">Enter your income for this month. It will be locked until next month.</div>
+    <div class="lock-notice" id="inc-lock-notice" style="display:none">
+      <span class="lock-notice-icon">🔒</span>
+      <div class="lock-notice-text">
+        <strong>Income is locked for this month.</strong><br>
+        You can only update your income at the start of a new month.
+      </div>
+    </div>
+    <div class="field">
+      <label>Income Amount (TZS) *</label>
+      <input type="number" id="inc-amount" placeholder="e.g. 150,000" min="1">
+      <div class="err-msg" id="err-inc-amt">Enter a valid amount greater than 0</div>
+    </div>
+    <div class="field">
+      <label>Income Source / Description *</label>
+      <input type="text" id="inc-desc" placeholder="e.g. Monthly allowance from parents">
+      <div class="err-msg" id="err-inc-desc">Please describe the income source</div>
+    </div>
+    <button class="btn-main" id="inc-save-btn" onclick="saveIncome()">Confirm Income</button>
+    <button class="btn-outline" onclick="closeModal('modal-income')">Cancel</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD EXPENSE -->
+<div class="modal-overlay" id="modal-expense" onclick="overlayClose(event,'modal-expense')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add Expense</div>
+    <div class="modal-sub">Record what you spent money on</div>
+    <div class="field">
+      <label>Amount (TZS) *</label>
+      <input type="number" id="exp-amount" placeholder="e.g. 5,000" min="1">
+      <div class="err-msg" id="err-exp-amt">Enter a valid amount greater than 0</div>
+    </div>
+    <div class="field">
+      <label>Category *</label>
+      <select id="exp-cat">
+        <option value="">Select category...</option>
+        <option value="Food">🍽️  Food</option>
+        <option value="Transport">🚌  Transport</option>
+        <option value="Airtime">📱  Airtime</option>
+        <option value="Rent">🏠  Rent</option>
+        <option value="Others">📦  Others</option>
+      </select>
+      <div class="err-msg" id="err-exp-cat">Please select a category</div>
+    </div>
+    <div class="field">
+      <label>Date *</label>
+      <input type="date" id="exp-date">
+      <div class="err-msg" id="err-exp-date">Please select a date</div>
+    </div>
+    <div class="field">
+      <label>Description *</label>
+      <textarea id="exp-desc" rows="3" placeholder="What did you spend on?"></textarea>
+      <div class="err-msg" id="err-exp-desc">Please enter a description</div>
+    </div>
+    <button class="btn-main" onclick="saveExpense()">Save Expense</button>
+    <button class="btn-outline" onclick="closeModal('modal-expense')">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== STATE ======
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function nowKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + d.getMonth();
+}
+function nowLabel() {
+  const d = new Date();
+  return MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+let incomeRecords = JSON.parse(localStorage.getItem('sbp_income_records') || '{}');
+let expenses = JSON.parse(localStorage.getItem('sbp_expenses') || '[]');
+let histTab = 'expenses';
+
+function saveData() {
+  localStorage.setItem('sbp_income_records', JSON.stringify(incomeRecords));
+  localStorage.setItem('sbp_expenses', JSON.stringify(expenses));
+}
+
+// ====== TOAST ======
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (err?' err':'') + ' show';
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ====== NAVIGATION ======
+const TABS = ['dashboard','history','contact'];
+function goTab(tab) {
+  TABS.forEach(t => {
+    document.getElementById('screen-'+t).classList.remove('active');
+    const b = document.getElementById('tab-'+t);
+    if (b) b.classList.remove('active');
+  });
+  document.getElementById('screen-'+tab).classList.add('active');
+  const b = document.getElementById('tab-'+tab);
+  if (b) b.classList.add('active');
+  if (tab === 'dashboard') updateDashboard();
+  if (tab === 'history') renderHistory();
+}
+
+// ====== MODALS ======
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function overlayClose(e, id) { if (e.target === document.getElementById(id)) closeModal(id); }
+
+// ====== INCOME ======
+function openIncomeModal() {
+  const key = nowKey();
+  const rec = incomeRecords[key];
+  const locked = !!rec;
+
+  const notice = document.getElementById('inc-lock-notice');
+  const btn = document.getElementById('inc-save-btn');
+  const amtEl = document.getElementById('inc-amount');
+  const descEl = document.getElementById('inc-desc');
+
+  // Clear errors
+  document.getElementById('err-inc-amt').classList.remove('show');
+  document.getElementById('err-inc-desc').classList.remove('show');
+  amtEl.classList.remove('err');
+
+  if (locked) {
+    amtEl.value = rec.amount;
+    descEl.value = rec.desc;
+    amtEl.disabled = true;
+    descEl.disabled = true;
+    btn.disabled = true;
+    btn.textContent = 'Locked for This Month';
+    notice.style.display = 'flex';
+    document.getElementById('inc-modal-sub').textContent = 'Your income for ' + nowLabel() + ' has already been set.';
+  } else {
+    amtEl.value = '';
+    descEl.value = '';
+    amtEl.disabled = false;
+    descEl.disabled = false;
+    btn.disabled = false;
+    btn.textContent = 'Confirm Income';
+    notice.style.display = 'none';
+    document.getElementById('inc-modal-sub').textContent = 'Enter your income for this month. It will be locked until next month.';
+  }
+  openModal('modal-income');
+}
+
+function saveIncome() {
+  const key = nowKey();
+  if (incomeRecords[key]) { toast('Income already set for this month', true); return; }
+
+  const amount = parseFloat(document.getElementById('inc-amount').value);
+  const desc = document.getElementById('inc-desc').value.trim();
+  let ok = true;
+
+  if (!amount || amount <= 0) {
+    document.getElementById('err-inc-amt').classList.add('show');
+    document.getElementById('inc-amount').classList.add('err');
+    ok = false;
+  } else {
+    document.getElementById('err-inc-amt').classList.remove('show');
+    document.getElementById('inc-amount').classList.remove('err');
+  }
+  if (!desc) {
+    document.getElementById('err-inc-desc').classList.add('show');
+    ok = false;
+  } else {
+    document.getElementById('err-inc-desc').classList.remove('show');
+  }
+  if (!ok) { toast('Please fix the errors', true); return; }
+
+  incomeRecords[key] = {
+    amount, desc,
+    date: new Date().toISOString().split('T')[0],
+    monthLabel: nowLabel(),
+    id: Date.now()
+  };
+  saveData();
+  closeModal('modal-income');
+  updateDashboard();
+  toast('Income set for ' + nowLabel() + '!');
+}
+
+// ====== EXPENSE ======
+function openExpenseModal() {
+  document.getElementById('exp-date').valueAsDate = new Date();
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-cat').value = '';
+  document.getElementById('exp-desc').value = '';
+  ['err-exp-amt','err-exp-cat','err-exp-date','err-exp-desc'].forEach(id =>
+    document.getElementById(id).classList.remove('show'));
+  ['exp-amount','exp-cat'].forEach(id =>
+    document.getElementById(id).classList.remove('err'));
+  openModal('modal-expense');
+}
+
+function saveExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const cat    = document.getElementById('exp-cat').value;
+  const date   = document.getElementById('exp-date').value;
+  const desc   = document.getElementById('exp-desc').value.trim();
+  let ok = true;
+
+  const e = (fid, eid, bad) => {
+    document.getElementById(eid).classList[bad?'add':'remove']('show');
+    if (fid) document.getElementById(fid).classList[bad?'add':'remove']('err');
+    if (bad) ok = false;
+  };
+  e('exp-amount','err-exp-amt',  !amount || amount <= 0);
+  e('exp-cat',   'err-exp-cat',  !cat);
+  e(null,        'err-exp-date', !date);
+  e(null,        'err-exp-desc', !desc);
+  if (!ok) { toast('Please fill all required fields', true); return; }
+
+  expenses.unshift({ id:Date.now(), amount, category:cat, date, desc, monthKey:nowKey() });
+  saveData();
+  closeModal('modal-expense');
+  updateDashboard();
+  toast('Expense saved!');
+}
+
+// ====== DASHBOARD ======
+const catIcons = { Food:'🍽️', Transport:'🚌', Airtime:'📱', Rent:'🏠', Others:'📦' };
+function fmt(n) { return Math.round(n).toLocaleString(); }
+function fmtDate(d) {
+  if (!d) return '';
+  return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function updateDashboard() {
+  const key = nowKey();
+  const rec = incomeRecords[key];
+  const income = rec ? rec.amount : 0;
+  const monthExp = expenses.filter(e => e.monthKey === key);
+  const spent = monthExp.reduce((s,e) => s+e.amount, 0);
+  const bal = income - spent;
+  const pct = income > 0 ? Math.min((spent/income)*100, 100) : 0;
+
+  document.getElementById('hdr-month').textContent = nowLabel();
+
+  const bd = document.getElementById('dash-balance');
+  bd.textContent = 'TZS ' + fmt(Math.abs(bal)) + (bal < 0 ? ' (Over!)' : '');
+  bd.className = 'dash-balance' + (bal < 0 ? ' over' : pct >= 80 ? ' low' : ' good');
+
+  document.getElementById('dash-note').textContent = income > 0
+    ? 'Income TZS '+fmt(income)+'  ·  Spent TZS '+fmt(spent)
+    : 'Set your monthly income to get started';
+  document.getElementById('dash-inc-val').textContent = income > 0 ? 'TZS '+fmt(income) : 'Not set';
+
+  const bw = document.getElementById('inc-btn-wrap');
+  bw.innerHTML = rec
+    ? '<span class="locked-badge">🔒 Locked</span>'
+    : '<button class="btn-set-inc" onclick="openIncomeModal()">Set Income</button>';
+
+  document.getElementById('stat-inc').textContent   = fmt(income);
+  document.getElementById('stat-spent').textContent = fmt(spent);
+  document.getElementById('stat-count').textContent = monthExp.length;
+
+  const pf = document.getElementById('prog-fill');
+  pf.style.width = pct.toFixed(1)+'%';
+  pf.className = 'prog-fill'+(pct>=100?' danger':pct>=80?' warn':'');
+  document.getElementById('prog-pct').textContent = pct.toFixed(0)+'%';
+
+  // Chart
+  const ca = document.getElementById('chart-area');
+  if (!monthExp.length) {
+    ca.innerHTML = '<div style="font-size:13px;color:#bbb;text-align:center;padding:8px 0">No expenses this month</div>';
+  } else {
+    const byCat = {};
+    monthExp.forEach(e => byCat[e.category] = (byCat[e.category]||0)+e.amount);
+    const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+    const max = sorted[0][1];
+    ca.innerHTML = sorted.map(([cat,amt]) => `
+      <div class="chart-row">
+        <div class="chart-cat">${cat}</div>
+        <div class="chart-track"><div class="chart-fill" style="width:${(amt/max*100).toFixed(1)}%"></div></div>
+        <div class="chart-num">${(amt/1000).toFixed(1)}k</div>
+      </div>`).join('');
+  }
+
+  // Recent transactions (income + up to 4 expenses)
+  const rt = document.getElementById('recent-txns');
+  const rows = [];
+  if (rec) rows.push({ type:'inc', icon:'💰', cat:'Income Received', sub:rec.desc, date:rec.date, amt:rec.amount });
+  monthExp.slice(0,4).forEach(e =>
+    rows.push({ type:'exp', icon:catIcons[e.category]||'📦', cat:e.category, sub:e.desc, date:e.date, amt:e.amount })
+  );
+  if (!rows.length) {
+    rt.innerHTML = '<div class="txn-row"><div style="font-size:13px;color:#bbb;padding:4px 0">No transactions yet</div></div>';
+  } else {
+    rt.innerHTML = rows.map(r=>`
+      <div class="txn-row">
+        <div class="txn-emoji">${r.icon}</div>
+        <div class="txn-info">
+          <div class="txn-cat">${r.cat}</div>
+          <div class="txn-sub">${r.sub} · ${fmtDate(r.date)}</div>
+        </div>
+        <div class="txn-amt ${r.type}">${r.type==='exp'?'-':'+'}${fmt(r.amt)}</div>
+      </div>`).join('');
+  }
+}
+
+// ====== HISTORY ======
+function setHistTab(tab, el) {
+  histTab = tab;
+  document.querySelectorAll('.hist-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('hist-list');
+
+  if (histTab === 'income') {
+    const recs = Object.values(incomeRecords).sort((a,b)=>b.id-a.id);
+    if (!recs.length) {
+      list.innerHTML = `<div class="empty-state"><div class="ei">💸</div><h3>No Income Records</h3><p>Set your monthly income to see records here</p></div>`;
+      return;
+    }
+    list.innerHTML = recs.map(r=>`
+      <div class="hist-item">
+        <div class="hi-emoji">💰</div>
+        <div class="hi-info">
+          <div class="hi-cat">Income — ${r.monthLabel}</div>
+          <div class="hi-desc">${r.desc}</div>
+          <div class="hi-date">${fmtDate(r.date)}</div>
+        </div>
+        <div class="hi-right">
+          <div class="hi-amt inc">+${fmt(r.amount)}</div>
+        </div>
+      </div>`).join('');
+    return;
+  }
+
+  if (!expenses.length) {
+    list.innerHTML = `<div class="empty-state"><div class="ei">📭</div><h3>No Expenses Yet</h3><p>Tap the + button to add your first expense</p></div>`;
+    return;
+  }
+  list.innerHTML = expenses.map(e=>`
+    <div class="hist-item" id="hi-${e.id}">
+      <div class="hi-emoji">${catIcons[e.category]||'📦'}</div>
+      <div class="hi-info">
+        <div class="hi-cat">${e.category}</div>
+        <div class="hi-desc">${e.desc}</div>
+        <div class="hi-date">${fmtDate(e.date)}</div>
+      </div>
+      <div class="hi-right">
+        <div class="hi-amt exp">-${fmt(e.amount)}</div>
+        <button class="del-btn" onclick="delExp(${e.id})">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+function delExp(id) {
+  const el = document.getElementById('hi-'+id);
+  if (el) {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(30px)';
+    setTimeout(()=>{
+      expenses = expenses.filter(e=>e.id!==id);
+      saveData();
+      renderHistory();
+      updateDashboard();
+      toast('Expense deleted');
+    }, 220);
+  }
+}
+
+// ====== CONTACT ======
+function sendMessage() {
+  const name  = document.getElementById('c-name').value.trim();
+  const email = document.getElementById('c-email').value.trim();
+  const msg   = document.getElementById('c-msg').value.trim();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  let ok = true;
+  const se = (eid, bad) => { document.getElementById(eid).classList[bad?'add':'remove']('show'); if(bad) ok=false; };
+  se('err-cname',  !name);
+  se('err-cemail', !emailOk);
+  se('err-cmsg',   !msg);
+  if (!ok) { toast('Please fill all fields correctly', true); return; }
+  ['c-name','c-email','c-msg'].forEach(id=>document.getElementById(id).value='');
+  toast("Message sent! We'll reply within 24hrs.");
+}
+
+// INIT
+updateDashboard();
+</script>
+</body>
+</html>
